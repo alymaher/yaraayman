@@ -1,3 +1,15 @@
+// ---------- safety helpers: data/*.json text is escaped before it goes into the page ----------
+function esc(v){
+  return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+// links and videos from the data files may only be http(s) or relative file links
+function safeUrl(u){
+  try{
+    const x = new URL(u, location.href);
+    return /^https?:$/.test(x.protocol) ? esc(u) : '#';
+  }catch(e){ return '#'; }
+}
+
 const BRAND_GRADIENTS = {
   "Mazaq":   "linear-gradient(135deg,#B5324C,#E8734A)",
   "Okhtein": "linear-gradient(135deg,#16233F,#C9A227)",
@@ -61,7 +73,7 @@ function applyStaticTranslations(dict){
 
   document.querySelectorAll('[data-i18n-html]').forEach(el=>{
     const val = getPath(dict, el.dataset.i18nHtml);
-    if(val != null) el.innerHTML = val;
+    if(val != null) el.textContent = val;
   });
 
   document.querySelectorAll('[data-i18n-aria]').forEach(el=>{
@@ -76,7 +88,7 @@ function buildPageHeading(dict){
   if(!h1 || !dict.reels) return;
 
   h1.innerHTML =
-    `${dict.reels.headingPlain}<span class="grad-text">${dict.reels.headingGrad}</span>`;
+    `${esc(dict.reels.headingPlain)}<span class="grad-text">${esc(dict.reels.headingGrad)}</span>`;
 }
 
 function isPlayableVideoUrl(url){
@@ -93,16 +105,16 @@ function openModal(reel){
   modalTitle.textContent = L(reel.title, currentLang) || '';
 
   modalTags.innerHTML = `
-    ${reel.brand ? `<span class="modal-tag">${reel.brand}</span>` : ''}
-    ${reel.format ? `<span class="modal-tag">${reel.format}</span>` : ''}
+    ${reel.brand ? `<span class="modal-tag">${esc(reel.brand)}</span>` : ''}
+    ${reel.format ? `<span class="modal-tag">${esc(reel.format)}</span>` : ''}
   `;
 
   if (reel.videoUrl && isPlayableVideoUrl(reel.videoUrl)){
     modalVideoWrap.innerHTML =
-      `<video class="modal-video" src="${reel.videoUrl}" controls playsinline></video>`;
+      `<video class="modal-video" src="${safeUrl(reel.videoUrl)}" controls playsinline></video>`;
   } else if (reel.videoUrl){
     modalVideoWrap.innerHTML =
-      `<a class="modal-video-link" href="${reel.videoUrl}" target="_blank" rel="noopener">▶ Watch video ↗</a>`;
+      `<a class="modal-video-link" href="${safeUrl(reel.videoUrl)}" target="_blank" rel="noopener">▶ Watch video ↗</a>`;
   } else {
     modalVideoWrap.innerHTML = '';
   }
@@ -111,11 +123,11 @@ function openModal(reel){
     .map((step, i) => `
       <li>
         <span class="sb-num">${i+1}</span>
-        <span>${L(step, currentLang)}</span>
+        <span>${esc(L(step, currentLang))}</span>
       </li>
     `)
     .join('') ||
-    `<li><span>${r.empty || 'No storyboard steps added yet.'}</span></li>`;
+    `<li><span>${esc(r.empty || 'No storyboard steps added yet.')}</span></li>`;
 
   modalWhy.textContent = L(reel.whyItWorks, currentLang) || '';
 
@@ -158,24 +170,24 @@ function renderCard(reel, lang){
   // No autoplay here.
   const videoHtml =
     (reel.videoUrl && isPlayableVideoUrl(reel.videoUrl))
-      ? `<video class="reel-video" src="${reel.videoUrl}" muted loop playsinline preload="metadata"></video>`
+      ? `<video class="reel-video" src="${safeUrl(reel.videoUrl)}" muted loop playsinline preload="metadata"></video>`
       : '';
 
   card.innerHTML = `
     ${videoHtml}
 
     <div class="reel-top">
-      <span class="reel-tag">${reel.brand || 'Concept'}</span>
-      <span class="reel-tag">${reel.format || 'Reel'}</span>
+      <span class="reel-tag">${esc(reel.brand || 'Concept')}</span>
+      <span class="reel-tag">${esc(reel.format || 'Reel')}</span>
     </div>
 
     <div class="reel-bottom">
       <div class="reel-title">
-        ${L(reel.title, lang) || 'Untitled idea'}
+        ${esc(L(reel.title, lang) || 'Untitled idea')}
       </div>
 
       <button class="storyboard-btn">
-        ${btnLabel}
+        ${esc(btnLabel)}
       </button>
     </div>
   `;
@@ -209,7 +221,7 @@ function renderPlaceholder(lang){
       </svg>
     </div>
 
-    <p>${text}</p>
+    <p>${esc(text)}</p>
   `;
 
   return div;
